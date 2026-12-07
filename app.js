@@ -584,6 +584,12 @@
     if (!connectionTask) connectionTask = connectOnce().finally(() => { connectionTask = null; });
     return connectionTask;
   }
+  function driveFolderHref(value) {
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' && url.hostname === 'drive.google.com' && /^\/drive\/folders\/[A-Za-z0-9_-]{10,200}$/.test(url.pathname) && !url.username && !url.password ? url.href : '';
+    } catch (_) { return ''; }
+  }
   async function connectOnce() {
     if (isFilePreview) { renderEmpty('두 사람에게 따뜻한 축하의 마음을 남겨주세요.'); $('#connection-status').textContent = '파일 미리보기 · 실제 방명록 서버 미연결'; $('#local-status').hidden = false; return; }
     try {
@@ -602,6 +608,11 @@
           : `사진과 영상 모두 올릴 수 있어요. (한 파일 ${Math.round(state.uploadMax / 1024 / 1024)}MB까지)`;
         $('#direct-upload').hidden = false;
         $('#guest-drive-fallback').hidden = true;
+        // Read-only (anyone/reader) Drive album: the API sends the link only after sharing is confirmed.
+        const albumUrl = state.uploadMode === 'drive' ? driveFolderHref(health.driveFolderUrl) : '';
+        if (albumUrl) $('#guest-album-view').href = albumUrl;
+        $('#guest-album-view').hidden = !albumUrl;
+        $('#guest-album-note').hidden = !albumUrl;
       }
       if (health.mode === 'local-preview') { $('#connection-status').textContent = '로컬 미리보기 · 이 컴퓨터의 테스트 기록만 표시됩니다.'; $('#local-status').hidden = false; }
       await loadGuests();
@@ -691,7 +702,7 @@
   if (config.guestAlbumUrl) {
     try {
       const url = new URL(config.guestAlbumUrl);
-      if (url.protocol === 'https:' && url.hostname === 'drive.google.com' && url.pathname.startsWith('/drive/folders/') && !url.username && !url.password) $('#guest-upload').href = url.href;
+      if (url.protocol === 'https:' && url.hostname === 'drive.google.com' && url.pathname.startsWith('/drive/folders/') && !url.username && !url.password) $('#guest-legacy-upload').href = url.href;
     } catch (_) { /* The restored, verified album link remains available. */ }
   }
   const guestFiles = $('#guest-files');

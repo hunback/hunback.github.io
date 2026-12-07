@@ -11,7 +11,8 @@ window.WEDDING_CONFIG = {
   address: '경기 고양시 일산동구 강석로 9',
   venue: '더테라스웨딩',
   hall: '11층 더테라스 홀',
-  // 기존 하객 공유 앨범. Google 로그인 후 사진과 영상을 업로드합니다.
+  // 예전 하객 공유 앨범(Google 로그인 후 업로드). 접수 서버에 연결되지 않을 때만 대체 버튼으로 보입니다.
+  // 새 "올라온 사진·영상 보기" 버튼은 /api/health의 driveFolderUrl(읽기 전용 5TB 폴더)을 사용합니다.
   guestAlbumUrl: 'https://drive.google.com/drive/folders/1uEmtC8PYTgQWiYc3uCr3EP_xjxRAnGC-',
   // Contact display remains separately configurable.
   contacts: [], // { side: 'groom'|'bride', role: '신랑', name: '박훈백', phone: '...' }

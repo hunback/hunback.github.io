@@ -75,11 +75,19 @@
     const card = $('#drive-card'), link = $('#drive-link'), setup = $('#drive-setup'), text = $('#drive-text');
     const href = data && data.active ? driveFolderLink(data.folderUrl) : '';
     card.hidden = !data; $('#archive-title').hidden = !href;
+    const share = $('#drive-share');
+    share.hidden = !(data && href);
     if (!data) return;
+    if (href) {
+      share.classList.toggle('is-shared', data.publicView === true);
+      share.textContent = data.publicView === true ? '하객 읽기 전용 공유 중' : '하객 공유 준비 중';
+    }
     link.hidden = !href; setup.hidden = !(data.configured && !data.active);
     if (href) {
       link.href = href;
-      text.textContent = `새로 올라오는 사진·영상은 이 폴더에 원본으로 바로 저장됩니다.${Number(data.uploads) ? ` 지금까지 ${Number(data.uploads).toLocaleString('ko-KR')}개를 받았어요.` : ''}`;
+      text.textContent = `새로 올라오는 사진·영상은 이 폴더에 원본으로 바로 저장됩니다.${Number(data.uploads) ? ` 지금까지 ${Number(data.uploads).toLocaleString('ko-KR')}개를 받았어요.` : ''}${data.publicView === true
+        ? ' 하객은 청첩장의 ‘올라온 사진·영상 보기’로 이 폴더를 보고 내려받을 수만 있어요(수정·삭제 불가).'
+        : ' 읽기 전용 공유가 확인되면 청첩장에 ‘올라온 사진·영상 보기’ 버튼이 나타나요.'}`;
     } else if (data.active) {
       text.textContent = 'Drive 폴더 주소를 확인하지 못했어요. 새로고침해 주세요.';
     } else if (data.configured) {

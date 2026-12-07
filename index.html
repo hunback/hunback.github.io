@@ -19,12 +19,12 @@
   <meta property="og:image:height" content="2000">
   <link id="webfonts" rel="stylesheet" href="invitation-fonts.css?v=20260919-reference-audit">
   <link rel="stylesheet" href="styles.css?v=20260913-garden-complete">
-  <link rel="stylesheet" href="design.css?v=20261207-location">
-  <script src="config.js?v=20260920-groom-parent-account" defer></script>
+  <link rel="stylesheet" href="design.css?v=20261208-album">
+  <script src="config.js?v=20261208-album" defer></script>
   <script src="photos.js" defer></script>
 <script src="design-data.js?v=20260921-gallery-share" defer></script>
   <script src="apply-content.js?v=20261207-location" defer></script>
-  <script src="app.js?v=20261207-location" defer></script>
+  <script src="app.js?v=20261208-album" defer></script>
   <script src="design-audio.js?v=20260921-gallery-admin" defer></script>
   <script src="naver-map.js?v=20261207-location" defer></script>
 </head>
@@ -209,13 +209,18 @@
     <h2>축하 사진 공유</h2>
     <p class="section-description">신랑 신부의 행복한 순간을 담아 주세요.<br>예식 당일, 아래 버튼으로 사진과 영상을 올려 주세요.<br>많은 참여 부탁드려요!</p>
     <div id="direct-upload" class="direct-upload" hidden>
-      <label for="guest-files" class="outline-button guest-upload-button">사진·영상 올리기</label>
+      <div class="guest-photo-actions">
+        <label for="guest-files" class="outline-button guest-upload-button">사진·영상 올리기</label>
+        <a id="guest-album-view" class="outline-button guest-album-button" target="_blank" rel="noopener noreferrer" hidden>올라온 사진·영상 보기 <span aria-hidden="true">↗</span></a>
+      </div>
       <input id="guest-files" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,video/mp4,video/quicktime" multiple>
       <p id="upload-status" class="upload-note" role="status" aria-live="polite"></p>
       <p id="upload-limit-note" class="upload-note">사진과 영상 모두 올릴 수 있어요.</p>
+      <p id="guest-album-note" class="upload-note guest-album-note" hidden><strong>올리기</strong>는 로그인 없이 바로, <strong>보기</strong>는 Google Drive 앨범에서<br>모두가 올린 사진·영상을 함께 보고 내려받을 수 있어요.</p>
     </div>
+    <!-- Shown only when the invitation API is unreachable: the older shared album (Google login, uploads allowed). -->
     <div id="guest-drive-fallback">
-      <a id="guest-upload" class="outline-button guest-upload-button reveal" href="https://drive.google.com/drive/folders/1uEmtC8PYTgQWiYc3uCr3EP_xjxRAnGC-" target="_blank" rel="noopener noreferrer">사진 업로드 <span aria-hidden="true">↗</span></a>
+      <a id="guest-legacy-upload" class="outline-button guest-upload-button reveal" href="https://drive.google.com/drive/folders/1uEmtC8PYTgQWiYc3uCr3EP_xjxRAnGC-" target="_blank" rel="noopener noreferrer">공유 앨범에 올리기 <span aria-hidden="true">↗</span></a>
       <p class="upload-note reveal">Google 로그인 후 올릴 수 있어요.<br>올린 파일은 링크를 가진 다른 하객도 볼 수 있는 공유 앨범입니다.</p>
       <details class="upload-help reveal"><summary>사진·영상 올리는 방법</summary><ol><li>위 버튼으로 하객 앨범을 열어 주세요.</li><li>Google 로그인 후 <strong>‘+’ 또는 ‘신규 → 파일 업로드’</strong>를 선택해 주세요.</li><li>사진이나 영상을 고르고 업로드가 끝날 때까지 기다려 주세요.</li></ol><p>휴대폰에서 업로드 메뉴가 보이지 않으면 Google Drive 앱에서 앨범을 열어 주세요.</p></details>
     </div>

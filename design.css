@@ -256,6 +256,14 @@ body.intro-complete .hero-drawing-heart { animation: draw-line 700ms var(--mobil
 .direct-upload .outline-button { cursor: pointer; }
 .direct-upload .outline-button:disabled { opacity: .55; cursor: default; }
 .direct-upload .upload-note { margin: 0; line-height: 1.6; text-align: center; }
+.guest-photo-actions { display: grid; justify-items: center; gap: 10px; }
+.guest-photo-actions .outline-button { width: 210px; max-width: 100%; }
+.guest-album-button[hidden] { display: none; }
+.guest-album-button { min-height: 48px; margin: 0 auto; gap: 6px; border: 1px solid #EDDCDF; border-radius: 12px; background: transparent; color: #8C6A72; font-size: 14px; text-decoration: none; }
+.guest-album-button:hover { background: rgba(255,255,255,.6); }
+.guest-album-button span { font-size: 12px; }
+.guest-photos .guest-album-note { margin-top: 2px; }
+.guest-album-note strong { color: #AF6577; font-weight: 600; }
 .upload-note, .upload-help, .upload-help ol, .upload-help p { color: var(--mobile-muted); }
 .upload-help { margin-top: 27px; border-top: 1px solid var(--mobile-line); border-bottom: 1px solid var(--mobile-line); text-align: left; font-size: 12px; }
 .upload-help summary { padding: 16px 0; list-style: none; cursor: pointer; }
