@@ -179,6 +179,11 @@ body.intro-complete .hero-drawing-heart { animation: draw-line 700ms var(--mobil
 .notice-list h3 { margin-bottom: 10px; color: #262626; font-size: 14px; font-weight: 600; letter-spacing: normal; }
 .notice-list p { color: var(--detail-ink); font-size: 14px; line-height: 25px; word-break: keep-all; }
 .notice-list strong { color: var(--detail-accent); font-weight: 600; }
+.wreath-alert { margin-top: 22px; padding: 20px 18px 19px; border: 1px solid #EDDCDF; border-radius: 12px; background: #FBF4F5; text-align: center; }
+.wreath-alert-icon { display: block; width: 26px; height: 26px; margin: 0 auto 8px; fill: none; stroke: var(--detail-accent); stroke-width: 1.1; stroke-linejoin: round; }
+.wreath-alert h3 { margin: 0 0 8px; color: var(--detail-accent); font-size: 15px; font-weight: 600; letter-spacing: normal; }
+.wreath-alert p { color: var(--detail-ink); font-size: 13px; line-height: 23px; word-break: keep-all; }
+.wreath-alert strong { color: #262626; font-weight: 600; }
 .travel-details { margin-top: 29px; padding-top: 23px; border-top: 1px solid var(--mobile-line); text-align: left; }
 .travel-details h3 { color: var(--mobile-ink); font-size: 14px; }
 .travel-details p { color: var(--mobile-muted); font-size: 12px; line-height: 1.9; }
