@@ -712,8 +712,12 @@
   }
   function driveSessionUrl(value) {
     // The Worker returns a Google Drive resumable-session URL. Never send file bytes anywhere else.
-    const url = new URL(value);
-    if (url.protocol !== 'https:' || url.hostname !== 'www.googleapis.com' || !url.pathname.startsWith('/upload/drive/') || !url.searchParams.get('upload_id')) throw new Error('업로드 주소를 확인하지 못했습니다.');
+    // A same-origin /api/photos/ URL is also accepted so the Worker can relay chunks if needed.
+    const url = new URL(value, apiBase || location.href);
+    const apiOrigin = new URL(apiBase || location.href).origin;
+    const google = url.protocol === 'https:' && url.hostname === 'www.googleapis.com' && url.pathname.startsWith('/upload/drive/') && url.searchParams.get('upload_id');
+    const relay = url.origin === apiOrigin && url.pathname.startsWith('/api/photos/');
+    if (!google && !relay) throw new Error('업로드 주소를 확인하지 못했습니다.');
     return url.href;
   }
   async function drivePut(url, headers, body) {
