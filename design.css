@@ -243,7 +243,7 @@ body.intro-complete .hero-drawing-heart { animation: draw-line 700ms var(--mobil
 .connection-status { color: var(--mobile-muted); font-size: 11px; }
 
 .guest-photos { padding: 54px 28px 64px; border: 0; background: var(--detail-paper); }
-.guest-photos .section-description { margin: 34px 0; color: var(--detail-ink); font-size: 14px; line-height: 26px; }
+.guest-photos .section-description { margin: 34px 0; color: var(--detail-ink); font-size: 14px; line-height: 26px; word-break: keep-all; }
 .album-art { position: relative; height: 194px; max-width: 285px; margin: 12px auto 18px; }
 .album-art figure { position: absolute; top: 20px; left: 5px; width: 138px; padding: 6px; border: 0; border-radius: 18px !important; background: #fff; box-shadow: 0 6px 13px rgba(32,44,70,.13); transform: rotate(-15deg); }
 .album-art figure:nth-child(2) { z-index: 1; top: 13px; left: 77px; width: 137px; transform: rotate(-2deg); }
