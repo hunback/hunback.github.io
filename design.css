@@ -171,6 +171,14 @@ body.intro-complete .hero-drawing-heart { animation: draw-line 700ms var(--mobil
 .transport-bus p::before { background: #D5A12A; }
 .transport-driving p::before { background: #4971A9; }
 .transport-parking p::before { background: #7C9560; }
+.ceremony-reception { display: inline-block; margin-top: 12px; padding: 5px 14px; border: 1px solid var(--mobile-line); border-radius: 999px; color: var(--detail-ink); font-size: 12px; line-height: 20px; }
+.ceremony-reception strong { color: var(--detail-accent); font-weight: 400; }
+.notice { padding-top: 56px; padding-bottom: 64px; }
+.notice-list { margin-top: 27px; border-top: 1px dotted #C8C7CC; }
+.notice-list section { padding: 23px 0 21px; border-bottom: 1px dotted #C8C7CC; }
+.notice-list h3 { margin-bottom: 10px; color: #262626; font-size: 14px; font-weight: 600; letter-spacing: normal; }
+.notice-list p { color: var(--detail-ink); font-size: 14px; line-height: 25px; word-break: keep-all; }
+.notice-list strong { color: var(--detail-accent); font-weight: 600; }
 .travel-details { margin-top: 29px; padding-top: 23px; border-top: 1px solid var(--mobile-line); text-align: left; }
 .travel-details h3 { color: var(--mobile-ink); font-size: 14px; }
 .travel-details p { color: var(--mobile-muted); font-size: 12px; line-height: 1.9; }

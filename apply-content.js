@@ -210,7 +210,8 @@
     const hour24 = Number(match[1]);
     const minute = Number(match[2]);
     if (!Number.isInteger(hour24) || hour24 < 0 || hour24 > 23 || minute > 59) return undefined;
-    const period = hour24 < 12 ? '오전' : '오후';
+    // Korean invitations call 12:xx "낮"; keep 오전/오후 for other hours.
+    const period = hour24 < 12 ? '오전' : hour24 === 12 ? '낮' : '오후';
     const hour12 = hour24 % 12 || 12;
     return `${period} ${hour12}시 ${match[2]}분`;
   }
@@ -362,14 +363,18 @@
     localStatus: '#local-status',
     introSkip: '#intro-skip',
     introRetry: '#intro-retry',
-    uploadHelpTitle: '.upload-help summary'
+    uploadHelpTitle: '.upload-help summary',
+    noticeTitle: '#notice h2',
+    receptionNotice: '.notice-reception p',
+    wreathNotice: '.notice-wreath p',
+    receptionBadge: '.ceremony-reception'
   };
   for (const [key, selector] of Object.entries(optionalText)) {
     const value = ui[key] ?? copy[key];
     if (value === undefined) continue;
     const buttonLike = ['guestbookButton', 'guestUploadButton', 'addressCopyButton', 'shareButton', 'introSkip', 'introRetry'].includes(key);
     const element = $(selector);
-    if (element && ['groomProfile', 'brideProfile'].includes(key)) setLineBreakText(element, value);
+    if (element && ['groomProfile', 'brideProfile', 'receptionNotice', 'wreathNotice'].includes(key)) setLineBreakText(element, value);
     else (buttonLike ? setLabel : setText)(selector, value);
   }
 

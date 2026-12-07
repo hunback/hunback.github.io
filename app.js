@@ -584,6 +584,14 @@
       state.api = true; state.mode = health.mode;
       state.passwordProtocol = health.passwordProtocol || '';
       if (health.photoUpload === true) {
+        // Google Drive direct (resumable) upload is used only when the API advertises it;
+        // otherwise the existing Worker upload stays in place.
+        const driveMax = Number(health.photoUploadMax);
+        state.uploadMode = health.photoStorage === 'google-drive' && health.photoUploadMode === 'drive-resumable' ? 'drive' : 'worker';
+        state.uploadMax = state.uploadMode === 'drive' && Number.isSafeInteger(driveMax) && driveMax > 0 ? driveMax : 95 * 1024 * 1024;
+        $('#upload-limit-note').textContent = state.uploadMode === 'drive'
+          ? '사진과 영상 모두 원본 그대로 올릴 수 있어요.'
+          : `사진과 영상 모두 올릴 수 있어요. (한 파일 ${Math.round(state.uploadMax / 1024 / 1024)}MB까지)`;
         $('#direct-upload').hidden = false;
         $('#guest-drive-fallback').hidden = true;
       }
@@ -679,39 +687,114 @@
     } catch (_) { /* The restored, verified album link remains available. */ }
   }
   const guestFiles = $('#guest-files');
+  const uploadStatus = $('#upload-status');
   const uploadTypes = {'heic':'image/heic','heif':'image/heif','mov':'video/quicktime','jpg':'image/jpeg','jpeg':'image/jpeg','png':'image/png','webp':'image/webp','mp4':'video/mp4'};
+  const allowedUploadTypes = ['image/jpeg','image/png','image/webp','image/heic','image/heif','video/mp4','video/quicktime'];
+  // Current Worker → R2 path: one request per file, below the Workers request-body limit.
+  const workerUploadMax = 95 * 1024 * 1024;
+  // Google Drive resumable chunks must be multiples of 256 KiB (except the last one).
+  const driveChunkSize = 8 * 1024 * 1024;
+  let uploadBusy = false;
   function selectedType(file) { return file.type || uploadTypes[file.name.split('.').at(-1).toLowerCase()] || ''; }
-  async function uploadSelectedFiles() {
-    if (!state.api || ![...guestFiles.files].length || guestFiles.disabled) return;
-    const files = [...guestFiles.files];
-    if (files.length > 20) { $('#upload-status').textContent = '한 번에는 20개씩 올려 주세요.'; guestFiles.value=''; return; }
-    guestFiles.disabled = true;
+  function megabytes(bytes) { return bytes >= 1024 ** 3 ? `${Math.round(bytes / 1024 ** 3 * 10) / 10}GB` : `${Math.round(bytes / 1024 ** 2)}MB`; }
+  function uploadLimit() { return state.uploadMode === 'drive' ? state.uploadMax : workerUploadMax; }
+  function showDriveAlbumFallback() {
+    // Only the legacy Worker path needs the shared Google Drive album for oversized videos.
+    if (state.uploadMode !== 'drive') $('#guest-drive-fallback').hidden = false;
+  }
+  async function uploadViaWorker(file, type) {
+    const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 300000);
     try {
-    let sent = 0;
-    for (const file of files) {
-      const originalType = selectedType(file);
-      const originalMax = 95 * 1024 * 1024;
-      if (!originalType || !['image/jpeg','image/png','image/webp','image/heic','image/heif','video/mp4','video/quicktime'].includes(originalType) || file.size < 12 || file.size > originalMax) {
-        $('#upload-status').textContent = `${file.name}: 이 파일은 휴대폰에서 안전하게 처리하기 어렵습니다.`;
-        break;
+      const response = await fetch(`${apiBase}/api/photos`, {method:'POST',body:file,headers:{'Content-Type':type,'Accept':'application/json','X-Upload-Name':encodeURIComponent(file.name),'X-Original-Size':String(file.size),'X-Optimized':'0'},credentials:'omit',cache:'no-store',signal:controller.signal});
+      const result = await response.json();
+      if (!response.ok || result.ok !== true) throw new Error(result.error || '파일을 전달하지 못했습니다.');
+    } finally { clearTimeout(timer); }
+  }
+  function driveSessionUrl(value) {
+    // The Worker returns a Google Drive resumable-session URL. Never send file bytes anywhere else.
+    const url = new URL(value);
+    if (url.protocol !== 'https:' || url.hostname !== 'www.googleapis.com' || !url.pathname.startsWith('/upload/drive/') || !url.searchParams.get('upload_id')) throw new Error('업로드 주소를 확인하지 못했습니다.');
+    return url.href;
+  }
+  async function drivePut(url, headers, body) {
+    const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 180000);
+    try { return await fetch(url, {method:'PUT', headers, body, credentials:'omit', cache:'no-store', signal:controller.signal}); }
+    finally { clearTimeout(timer); }
+  }
+  const committedBytes = response => { const match = /bytes=0-(\d+)/.exec(response.headers.get('Range') || ''); return match ? Number(match[1]) + 1 : null; };
+  async function uploadViaDrive(file, type, onProgress) {
+    const session = await api('/photos/session', 'POST', {name: file.name, type, size: file.size});
+    const url = driveSessionUrl(session.uploadUrl);
+    const total = file.size;
+    let offset = 0, failures = 0, result = null;
+    while (!result) {
+      const end = Math.min(offset + driveChunkSize, total);
+      let response = null;
+      try { response = await drivePut(url, {'Content-Range': `bytes ${offset}-${end - 1}/${total}`}, file.slice(offset, end)); }
+      catch (_) { response = null; }
+      if (response && (response.status === 200 || response.status === 201)) { result = await response.json().catch(() => ({})); break; }
+      if (response && response.status === 308) {
+        // Drive keeps a fully received chunk; use its Range header when the browser can read it.
+        offset = committedBytes(response) ?? end; failures = 0; onProgress(offset / total); continue;
       }
-      $('#upload-status').textContent = `${sent + 1}/${files.length} 업로드 중 · ${file.name}`;
-      const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 300000);
+      if (response && [400, 401, 403, 404, 410].includes(response.status)) throw new Error('업로드 세션이 만료되었습니다. 다시 선택해 주세요.');
+      if (++failures > 6) throw new Error('네트워크가 불안정해 업로드를 마치지 못했습니다.');
+      await new Promise(resolve => setTimeout(resolve, Math.min(16000, 1000 * 2 ** (failures - 1))));
       try {
-        const response = await fetch(`${apiBase}/api/photos`, {method:'POST',body:file,headers:{'Content-Type':originalType,'Accept':'application/json','X-Upload-Name':encodeURIComponent(file.name),'X-Original-Size':String(file.size),'X-Optimized':'0'},credentials:'omit',cache:'no-store',signal:controller.signal});
-        const result = await response.json();
-        if (!response.ok || result.ok !== true) throw new Error(result.error || '파일을 전달하지 못했습니다.');
-        sent++;
-      } catch(error) {
-        $('#upload-status').textContent = `${sent}개 완료 · ${file.name} 전송 상태를 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.`;
-        break;
-      } finally { clearTimeout(timer); }
+        // Ask Drive how much it has already received, then resume from there.
+        const status = await drivePut(url, {'Content-Range': `bytes */${total}`});
+        if (status.status === 200 || status.status === 201) { result = await status.json().catch(() => ({})); break; }
+        if (status.status === 308) offset = committedBytes(status) ?? offset;
+        else if ([404, 410].includes(status.status)) throw new Error('업로드 세션이 만료되었습니다. 다시 선택해 주세요.');
+      } catch (error) { if (/세션/.test(error.message)) throw error; }
     }
-    if (sent === files.length) {
-      $('#upload-status').textContent = state.mode === 'local-preview' ? `${sent}개를 이 컴퓨터의 테스트 폴더에 저장했습니다.` : `${sent}개를 두 사람에게 전달했습니다. 고맙습니다.`;
+    onProgress(1);
+    // Best-effort receipt so the server can count the file; the bytes are already in Drive.
+    if (result?.id) api('/photos/complete', 'POST', {fileId: String(result.id), name: file.name, size: file.size}).catch(() => {});
+  }
+  async function uploadSelectedFiles() {
+    if (!state.api || ![...guestFiles.files].length || uploadBusy) return;
+    const files = [...guestFiles.files];
+    if (files.length > 20) { uploadStatus.textContent = '한 번에는 20개씩 올려 주세요.'; guestFiles.value=''; return; }
+    uploadBusy = true; guestFiles.disabled = true;
+    const warnLeave = event => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', warnLeave);
+    let sent = 0;
+    try {
+      for (const file of files) {
+        const type = selectedType(file);
+        if (!type || !allowedUploadTypes.includes(type) || file.size < 12) {
+          uploadStatus.textContent = `${sent}개 완료 · ${file.name}: JPG·PNG·HEIC 사진 또는 MP4·MOV 영상만 올릴 수 있어요.`;
+          break;
+        }
+        if (file.size > uploadLimit()) {
+          uploadStatus.textContent = state.uploadMode === 'drive'
+            ? `${sent}개 완료 · ${file.name}: 한 파일은 ${megabytes(uploadLimit())}까지 올릴 수 있어요.`
+            : `${sent}개 완료 · ${file.name}: ${megabytes(workerUploadMax)}가 넘는 영상은 아래 Google Drive 앨범으로 올려 주세요.`;
+          showDriveAlbumFallback();
+          break;
+        }
+        const label = `${sent + 1}/${files.length} 업로드 중 · ${file.name}`;
+        uploadStatus.textContent = label;
+        try {
+          if (state.uploadMode === 'drive') await uploadViaDrive(file, type, ratio => { uploadStatus.textContent = `${label} · ${Math.floor(ratio * 100)}%`; });
+          else await uploadViaWorker(file, type);
+          sent++;
+        } catch (error) {
+          const reason = /[가-힣]/.test(error?.message || '') ? error.message : '전송 상태를 확인하지 못했습니다. 잠시 뒤 다시 시도해 주세요.';
+          uploadStatus.textContent = `${sent}개 완료 · ${file.name}: ${reason}`;
+          break;
+        }
+      }
+      if (sent === files.length) {
+        uploadStatus.textContent = state.mode === 'local-preview' ? `${sent}개를 이 컴퓨터의 테스트 폴더에 저장했습니다.` : `${sent}개를 두 사람에게 전달했습니다. 고맙습니다.`;
+      }
+    } finally {
+      window.removeEventListener('beforeunload', warnLeave);
+      // Reset so the same file can be chosen again after a failure.
       guestFiles.value = '';
+      uploadBusy = false; guestFiles.disabled = false;
     }
-    } finally { guestFiles.disabled = false; }
   }
   guestFiles.addEventListener('change', uploadSelectedFiles);
   // All useful sections participate, including controls and dynamically built cards.
