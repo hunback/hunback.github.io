@@ -413,10 +413,29 @@
     setText('.station-card strong', stationName.replace(/^\d+호선\s*/, ''), station);
     setText('.station-card p', walk || '', station);
   }
-  setLineBreakText($('.transport-subway p'), ceremony.subway);
-  setLineBreakText($('.transport-bus p'), ceremony.bus);
-  setLineBreakText($('.transport-driving p'), ceremony.driving);
-  setLineBreakText($('.transport-parking p'), ceremony.parking);
+  // Transport lines keep the bold markup written in index.html while the data says the same thing.
+  // Changed data replaces it; **text** in the data marks what to bold.
+  function setTransportText(element, value) {
+    if (!element || missing(value)) return;
+    const compact = input => String(input).replace(/\*\*/g, '').replace(/\s+/g, '');
+    if (compact(text(value)) === compact(element.textContent)) return;
+    element.replaceChildren();
+    text(value).split(/\n/).forEach((line, index) => {
+      if (index) element.append(document.createElement('br'));
+      line.split(/\*\*/).forEach((part, partIndex) => {
+        if (!part) return;
+        if (partIndex % 2) {
+          const strong = document.createElement('strong');
+          strong.textContent = part;
+          element.append(strong);
+        } else element.append(document.createTextNode(part));
+      });
+    });
+  }
+  setTransportText($('.transport-subway p'), ceremony.subway);
+  setTransportText($('.transport-bus p'), ceremony.bus);
+  setTransportText($('.transport-driving p'), ceremony.driving);
+  setTransportText($('.transport-parking p'), ceremony.parking);
 
   applyParents('.family-lines p:first-child', couple.groomParents, groom, 'groom');
   applyParents('.family-lines p:last-child', couple.brideParents, bride, 'bride');

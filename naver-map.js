@@ -11,11 +11,18 @@
   route.href = 'assets/maps/terrace-location.pdf';
   route.target = '_blank';
   route.rel = 'noopener noreferrer';
-  route.className = 'outline-button';
-  route.style.marginTop = '12px';
-  route.style.width = '100%';
-  route.textContent = '약도 보기';
-  container.parentElement.after(route);
+  const routeSlot = document.querySelector('.map-route-slot');
+  if (routeSlot) {
+    route.className = 'map-tool';
+    route.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.2 7.6 3.6l4.8 1.8 4.1-1.6v11l-4.1 1.6-4.8-1.8-4.1 1.6Z"/><path d="M7.6 3.6v11M12.4 5.4v11"/></svg><span>약도 보기</span>';
+    routeSlot.replaceWith(route);
+  } else {
+    route.className = 'outline-button';
+    route.style.marginTop = '12px';
+    route.style.width = '100%';
+    route.textContent = '약도 보기';
+    container.parentElement.after(route);
+  }
   const key = String(settings.clientId || '').trim();
   function fallback(message) {
     container.replaceChildren();

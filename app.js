@@ -338,6 +338,14 @@
   }
   updateCountdown(); setInterval(updateCountdown, 1000);
   $('#copy-address').addEventListener('click', () => copy(config.address));
+  // T map only opens through its app scheme, so explain when it cannot open here.
+  const tmapLink = $('.map-app-tmap');
+  if (tmapLink) tmapLink.addEventListener('click', event => {
+    const phone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/i.test(navigator.userAgent));
+    if (!phone) { event.preventDefault(); toast('티맵은 휴대폰 앱에서 열려요. PC에서는 네이버 지도나 카카오맵을 이용해 주세요.'); return; }
+    const timer = setTimeout(() => { if (!document.hidden) toast('티맵 앱이 없다면 네이버 지도나 카카오맵으로 안내받아 주세요.'); }, 1800);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(timer); }, { once: true });
+  });
   let kakaoShareReady = false;
   const kakaoKey = typeof config.kakaoJavaScriptKey === 'string' ? config.kakaoJavaScriptKey.trim() : '';
   if (kakaoKey && location.protocol === 'https:') {
