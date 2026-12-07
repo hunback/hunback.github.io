@@ -6,8 +6,8 @@
   <meta name="robots" content="noindex, nofollow, noarchive">
   <meta name="theme-color" content="#f5f1ec">
   <title>훈백 · 지우 사진 보관함</title>
-  <link rel="stylesheet" href="admin.css?v=20260920-direct-upload">
-  <script src="admin.js?v=20260921-gallery-admin" defer></script>
+  <link rel="stylesheet" href="admin.css?v=20261207-drive">
+  <script src="admin.js?v=20261207-drive" defer></script>
 </head>
 <body>
   <main class="admin-shell">
@@ -43,6 +43,19 @@
         <div id="gallery-items" class="photo-list"></div>
       </section>
       <section id="guest-archive">
+      <section id="drive-card" class="drive-card" aria-labelledby="drive-title" hidden>
+        <div class="drive-copy">
+          <p class="eyebrow">GOOGLE DRIVE</p>
+          <h2 id="drive-title">하객 사진·영상 Drive 폴더</h2>
+          <p id="drive-text" class="drive-text"></p>
+        </div>
+        <div class="drive-actions">
+          <a id="drive-link" class="primary-button drive-link" target="_blank" rel="noopener noreferrer" hidden>Drive 폴더 열기 <span aria-hidden="true">↗</span></a>
+          <button id="drive-setup" class="secondary-button" type="button" hidden>Drive 폴더 만들기</button>
+        </div>
+        <p id="drive-status" class="status drive-status" role="status" aria-live="polite"></p>
+      </section>
+      <h2 id="archive-title" class="archive-title" hidden>이전 보관분 · MYBOX와 대기 중 파일</h2>
       <div class="summary" aria-label="업로드 요약">
         <article><span>파일</span><strong id="total-count">0</strong></article>
         <article><span>사진</span><strong id="photo-count">0</strong></article>

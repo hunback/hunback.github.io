@@ -66,9 +66,49 @@
       if (/비밀번호/.test(error.message)) lock(error.message);
     }
   }
+  // Google Drive (owner 5TB) status: only a folder link is shown; files are managed in Drive itself.
+  const driveFolderLink = value => {
+    try { const url = new URL(value); return url.protocol === 'https:' && url.hostname === 'drive.google.com' && url.pathname.startsWith('/drive/folders/') ? url.href : ''; }
+    catch (_) { return ''; }
+  };
+  function renderDrive(data) {
+    const card = $('#drive-card'), link = $('#drive-link'), setup = $('#drive-setup'), text = $('#drive-text');
+    const href = data && data.active ? driveFolderLink(data.folderUrl) : '';
+    card.hidden = !data; $('#archive-title').hidden = !href;
+    if (!data) return;
+    link.hidden = !href; setup.hidden = !(data.configured && !data.active);
+    if (href) {
+      link.href = href;
+      text.textContent = `새로 올라오는 사진·영상은 이 폴더에 원본으로 바로 저장됩니다.${Number(data.uploads) ? ` 지금까지 ${Number(data.uploads).toLocaleString('ko-KR')}개를 받았어요.` : ''}`;
+    } else if (data.active) {
+      text.textContent = 'Drive 폴더 주소를 확인하지 못했어요. 새로고침해 주세요.';
+    } else if (data.configured) {
+      text.textContent = 'Google 연결은 끝났어요. 폴더를 만들면 그때부터 하객 업로드가 Drive로 바뀝니다.';
+    } else {
+      text.textContent = 'Google Drive 연결 전입니다. 지금은 기존 방식(MYBOX 보관)으로 받고 있어요.';
+    }
+  }
+  async function loadDrive() {
+    try { renderDrive(await (await request('/admin/drive')).json()); }
+    catch (error) {
+      // An API without the Drive route keeps the existing archive view unchanged.
+      renderDrive(null);
+      if (/비밀번호/.test(error.message)) lock(error.message);
+    }
+  }
+  $('#drive-setup').addEventListener('click', async event => {
+    if (!confirm('Google Drive에 하객 사진·영상 폴더를 만들고, 지금부터 하객 업로드를 Drive로 바꿀까요?')) return;
+    const button = event.currentTarget; button.disabled = true; $('#drive-status').textContent = 'Drive 폴더를 만들고 있습니다.';
+    try {
+      await request('/admin/drive/setup', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'});
+      $('#drive-status').textContent = 'Drive 폴더를 만들었어요. 청첩장의 업로드가 Drive로 바뀌었습니다.';
+      await loadDrive();
+    } catch (error) { $('#drive-status').textContent = error.message; }
+    finally { button.disabled = false; }
+  });
   function unlock(token) {
     state.token = token; sessionStorage.setItem('wedding-admin-token', token);
-    $('#login-panel').hidden = true; $('#dashboard').hidden = false; $('#logout').hidden = false; load();
+    $('#login-panel').hidden = true; $('#dashboard').hidden = false; $('#logout').hidden = false; load(); loadDrive();
   }
   function lock(message = '') {
     state.token = ''; state.cursor = null; state.items = []; revokeUrls(); sessionStorage.removeItem('wedding-admin-token');
@@ -76,7 +116,7 @@
   }
   $('#login-form').addEventListener('submit', event => { event.preventDefault(); const token = new FormData(event.currentTarget).get('token').trim(); $('#login-status').textContent = ''; unlock(token); });
   $('#logout').addEventListener('click', () => lock());
-  $('#refresh').addEventListener('click', () => load());
+  $('#refresh').addEventListener('click', () => { load(); loadDrive(); });
   $('#load-more').addEventListener('click', () => load(true));
   window.addEventListener('pagehide', revokeUrls);
   let gallery=[],galleryVersion=0,dirty=false,busy=false;
